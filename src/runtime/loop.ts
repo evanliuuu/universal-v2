@@ -178,12 +178,11 @@ export class UniversalRuntime {
       return;
     }
 
-    if (
-      msg.type === "UI_DELTA" &&
-      typeof msg.seq === "number" &&
-      Array.isArray(msg.patch)
-    ) {
-      await this.applyRemoteDelta(msg.seq, [], msg.patch);
+    if (msg.type === "UI_DELTA") {
+      const parsed = parseAgUiMessage(msg);
+      if (parsed?.type === "UI_DELTA") {
+        await this.applyRemoteDelta(parsed.seq, [], parsed.patch);
+      }
       return;
     }
 

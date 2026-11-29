@@ -50,6 +50,7 @@ import {
   encodeRunFinished,
   encodeStateDelta,
   encodeStateSnapshot,
+  encodeUiDelta,
   parseAgUiMessage,
 } from "../src/protocol/ag-ui";
 import { PrefetchCache } from "../src/agent/prefetch";
@@ -640,6 +641,125 @@ function checkAgUiStateDelta(): boolean {
     ]);
   } else {
     cases.push(["parsed delta applies the peer theme patch", false]);
+    cases.push(["room accepts the parsed delta", false]);
+  }
+
+  let passed = 0;
+  for (const [name, ok] of cases) {
+    console.log(`  ${ok ? "✓" : "✗"} ${name}`);
+    if (ok) passed++;
+  }
+  console.log(`  ${passed}/${cases.length} passed`);
+  return passed === cases.length;
+}
+
+function checkAgUiUiDelta(): boolean {
+  console.log("\n▶ ag-ui-ui-delta");
+  const cases: Array<[string, boolean]> = [];
+
+  const patch = [
+    { op: "replace" as const, path: "/rootId", value: "desktop" },
+  ];
+  const encoded = encodeUiDelta("sess-eval", 4, patch);
+  const parsed = parseAgUiMessage(encoded);
+
+  cases.push(["encode type is UI_DELTA", encoded.type === "UI_DELTA"]);
+  cases.push([
+    "encode keeps session seq and patch",
+    encoded.sessionId === "sess-eval" &&
+      encoded.seq === 4 &&
+      encoded.patch.length === 1 &&
+      encoded.patch[0]?.op === "replace" &&
+      encoded.patch[0]?.path === "/rootId" &&
+      encoded.patch[0]?.value === "desktop",
+  ]);
+  cases.push(["parse accepts a valid delta", parsed?.type === "UI_DELTA"]);
+  cases.push([
+    "parsed payload matches encode",
+    parsed?.type === "UI_DELTA" &&
+      parsed.sessionId === "sess-eval" &&
+      parsed.seq === 4 &&
+      parsed.patch[0]?.op === "replace" &&
+      parsed.patch[0]?.path === "/rootId" &&
+      parsed.patch[0]?.value === "desktop",
+  ]);
+
+  const missingSeq = parseAgUiMessage({
+    type: "UI_DELTA",
+    sessionId: "sess-eval",
+    patch,
+  });
+  cases.push(["parse rejects a missing seq", missingSeq === null]);
+
+  const missingPatch = parseAgUiMessage({
+    type: "UI_DELTA",
+    sessionId: "sess-eval",
+    seq: 4,
+  });
+  cases.push(["parse rejects a missing patch", missingPatch === null]);
+
+  const badPatch = parseAgUiMessage({
+    type: "UI_DELTA",
+    sessionId: "sess-eval",
+    seq: 4,
+    patch: "replace root",
+  });
+  cases.push(["parse rejects a non-array patch", badPatch === null]);
+
+  const badOp = parseAgUiMessage({
+    type: "UI_DELTA",
+    sessionId: "sess-eval",
+    seq: 4,
+    patch: [{ op: "explode", path: "/rootId", value: "desktop" }],
+  });
+  cases.push(["parse rejects an invalid op", badOp === null]);
+
+  const missingPath = parseAgUiMessage({
+    type: "UI_DELTA",
+    sessionId: "sess-eval",
+    seq: 4,
+    patch: [{ op: "replace", value: "desktop" }],
+  });
+  cases.push(["parse rejects a patch op without a path", missingPath === null]);
+
+  const missingSession = parseAgUiMessage({
+    type: "UI_DELTA",
+    seq: 4,
+    patch,
+  });
+  cases.push(["parse rejects a missing session", missingSession === null]);
+
+  const badSeq = parseAgUiMessage({
+    type: "UI_DELTA",
+    sessionId: "sess-eval",
+    seq: "4",
+    patch,
+  });
+  cases.push(["parse rejects a non-number seq", badSeq === null]);
+
+  const seed = createDocument(createSeedState());
+  cases.push(["seed starts on screen", seed.ui.rootId === "screen"]);
+  if (parsed?.type === "UI_DELTA") {
+    const applied = safeApplyPatches(seed, [], parsed.patch);
+    cases.push([
+      "parsed delta applies the peer ui root patch",
+      applied.ok &&
+        applied.doc.ui.rootId === "desktop" &&
+        applied.doc.state.desktop.rootId === "desktop",
+    ]);
+
+    const room = new SessionRoom("eval-ui-delta", "secret-token", true);
+    const snap = room.applySnapshot("secret-token", 3, {
+      state: seed.state,
+      ui: seed.ui,
+    });
+    const next = room.applyDelta("secret-token", parsed.seq);
+    cases.push([
+      "room accepts the parsed delta",
+      snap.ok === true && next.ok === true && room.seq === 4,
+    ]);
+  } else {
+    cases.push(["parsed delta applies the peer ui root patch", false]);
     cases.push(["room accepts the parsed delta", false]);
   }
 
@@ -1257,6 +1377,7 @@ let allOk =
   checkAgUiRunFinished() &&
   checkAgUiStateSnapshot() &&
   checkAgUiStateDelta() &&
+  checkAgUiUiDelta() &&
   checkAgUiEvent() &&
   checkPlannerContextPack() &&
   (await checkPackedOpenRouterPrompt()) &&
