@@ -303,6 +303,21 @@ function checkAgUiPrefetchHit(): boolean {
   });
   cases.push(["parse rejects a missing latency", missingLatency === null]);
 
+  const missingSession = parseAgUiMessage({
+    type: "PREFETCH_HIT",
+    key,
+    latencyMs: 1,
+  });
+  cases.push(["parse rejects a missing session", missingSession === null]);
+
+  const badKey = parseAgUiMessage({
+    type: "PREFETCH_HIT",
+    sessionId: "sess-eval",
+    key: 12,
+    latencyMs: 1,
+  });
+  cases.push(["parse rejects a non-string key", badKey === null]);
+
   const miss = cache.get({
     type: "click",
     targetId: "dock-notes",
@@ -321,7 +336,13 @@ function checkAgUiPrefetchHit(): boolean {
     uiPatch: [],
     rationale: "open notes",
   });
-  cases.push(["drop removes a peer-consumed key", peerCache.drop(eventKey(notes)) === true]);
+  const inbound = parseAgUiMessage(
+    encodePrefetchHit("sess-eval", eventKey(notes), 2),
+  );
+  cases.push([
+    "parsed inbound hit drops the peer key",
+    inbound?.type === "PREFETCH_HIT" && peerCache.drop(inbound.key) === true,
+  ]);
   cases.push(["dropped key is gone", peerCache.has(notes) === false]);
   cases.push(["drop of unknown key is false", peerCache.drop("click:dock-files") === false]);
 

@@ -186,9 +186,12 @@ export class UniversalRuntime {
       return;
     }
 
-    if (msg.type === "PREFETCH_HIT" && typeof msg.key === "string") {
-      this.prefetch.drop(msg.key);
-      this.onStats?.();
+    if (msg.type === "PREFETCH_HIT") {
+      const parsed = parseAgUiMessage(msg);
+      if (parsed?.type === "PREFETCH_HIT") {
+        this.prefetch.drop(parsed.key);
+        this.onStats?.();
+      }
     }
 
     if (msg.type === "RUN_FINISHED") {
