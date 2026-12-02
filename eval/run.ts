@@ -938,6 +938,7 @@ function checkPlannerContextPack(): boolean {
   ]);
   cases.push(["seed has no focused window", empty.focus.window === undefined]);
   cases.push(["seed has no focused widget", empty.focus.widget === undefined]);
+  cases.push(["seed theme is cupertino", empty.theme === "cupertino"]);
   cases.push(["seed keeps a recent event", empty.recentEvents.length === 1]);
   cases.push([
     "seed recent event target",
@@ -980,6 +981,25 @@ function checkPlannerContextPack(): boolean {
     ctx.recentEvents[0]?.targetId === "dock-notes" &&
       ctx.recentEvents[4]?.value === "focus the calendar",
   ]);
+  cases.push(["calendar keeps cupertino theme", ctx.theme === "cupertino"]);
+
+  const themeEvent = createSemanticEvent({
+    type: "instruction",
+    value: "switch to dark theme",
+  });
+  const themePlan = planMock(opened.doc.state, themeEvent);
+  const themeResponse = executePlan(themePlan, opened.doc.state);
+  const themed = safeApplyPatches(
+    opened.doc,
+    themeResponse.statePatch,
+    themeResponse.uiPatch,
+  );
+  if (!themed.ok) {
+    console.log("  ✗ could not switch theme for context pack");
+    return false;
+  }
+  const dark = buildPlannerContext(themed.doc.state);
+  cases.push(["dark theme in context pack", dark.theme === "dark"]);
 
   let passed = 0;
   for (const [name, ok] of cases) {
