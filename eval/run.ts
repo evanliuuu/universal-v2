@@ -939,6 +939,7 @@ function checkPlannerContextPack(): boolean {
   cases.push(["seed has no focused window", empty.focus.window === undefined]);
   cases.push(["seed has no focused widget", empty.focus.widget === undefined]);
   cases.push(["seed theme is cupertino", empty.theme === "cupertino"]);
+  cases.push(["seed has no open apps", empty.openApps.length === 0]);
   cases.push(["seed keeps a recent event", empty.recentEvents.length === 1]);
   cases.push([
     "seed recent event target",
@@ -982,6 +983,10 @@ function checkPlannerContextPack(): boolean {
       ctx.recentEvents[4]?.value === "focus the calendar",
   ]);
   cases.push(["calendar keeps cupertino theme", ctx.theme === "cupertino"]);
+  cases.push([
+    "calendar is the only open app",
+    ctx.openApps.length === 1 && ctx.openApps[0] === "calendar",
+  ]);
 
   const themeEvent = createSemanticEvent({
     type: "instruction",
@@ -1000,6 +1005,10 @@ function checkPlannerContextPack(): boolean {
   }
   const dark = buildPlannerContext(themed.doc.state);
   cases.push(["dark theme in context pack", dark.theme === "dark"]);
+  cases.push([
+    "dark theme still lists calendar",
+    dark.openApps.length === 1 && dark.openApps[0] === "calendar",
+  ]);
 
   let passed = 0;
   for (const [name, ok] of cases) {
