@@ -931,6 +931,14 @@ function checkAgUiStateSnapshot(): boolean {
 function checkPlannerContextPack(): boolean {
   console.log("\n▶ planner-context-pack");
   const cases: Array<[string, boolean]> = [];
+  const expectedDock = [
+    "dock-calendar",
+    "dock-notes",
+    "dock-settings",
+    "dock-files",
+    "dock-terminal",
+    "dock-docs",
+  ];
 
   const seed = createSeedState();
   const empty = buildPlannerContext(seed, [
@@ -940,6 +948,10 @@ function checkPlannerContextPack(): boolean {
   cases.push(["seed has no focused widget", empty.focus.widget === undefined]);
   cases.push(["seed theme is cupertino", empty.theme === "cupertino"]);
   cases.push(["seed has no open apps", empty.openApps.length === 0]);
+  cases.push([
+    "seed lists the dock apps",
+    JSON.stringify(empty.dock) === JSON.stringify(expectedDock),
+  ]);
   cases.push(["seed keeps a recent event", empty.recentEvents.length === 1]);
   cases.push([
     "seed recent event target",
@@ -987,6 +999,10 @@ function checkPlannerContextPack(): boolean {
     "calendar is the only open app",
     ctx.openApps.length === 1 && ctx.openApps[0] === "calendar",
   ]);
+  cases.push([
+    "calendar keeps the dock apps",
+    JSON.stringify(ctx.dock) === JSON.stringify(expectedDock),
+  ]);
 
   const themeEvent = createSemanticEvent({
     type: "instruction",
@@ -1008,6 +1024,10 @@ function checkPlannerContextPack(): boolean {
   cases.push([
     "dark theme still lists calendar",
     dark.openApps.length === 1 && dark.openApps[0] === "calendar",
+  ]);
+  cases.push([
+    "dark theme still lists the dock",
+    JSON.stringify(dark.dock) === JSON.stringify(expectedDock),
   ]);
 
   let passed = 0;
