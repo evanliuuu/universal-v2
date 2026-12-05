@@ -952,6 +952,7 @@ function checkPlannerContextPack(): boolean {
     "seed lists the dock apps",
     JSON.stringify(empty.dock) === JSON.stringify(expectedDock),
   ]);
+  cases.push(["seed has no windows", empty.windows.length === 0]);
   cases.push(["seed keeps a recent event", empty.recentEvents.length === 1]);
   cases.push([
     "seed recent event target",
@@ -1003,6 +1004,14 @@ function checkPlannerContextPack(): boolean {
     "calendar keeps the dock apps",
     JSON.stringify(ctx.dock) === JSON.stringify(expectedDock),
   ]);
+  cases.push([
+    "calendar is the only window",
+    ctx.windows.length === 1 &&
+      ctx.windows[0]?.id === "win-calendar" &&
+      ctx.windows[0]?.title === "Calendar" &&
+      ctx.windows[0]?.minimized === false &&
+      ctx.windows[0]?.maximized === false,
+  ]);
 
   const themeEvent = createSemanticEvent({
     type: "instruction",
@@ -1028,6 +1037,14 @@ function checkPlannerContextPack(): boolean {
   cases.push([
     "dark theme still lists the dock",
     JSON.stringify(dark.dock) === JSON.stringify(expectedDock),
+  ]);
+  cases.push([
+    "dark theme still lists the calendar window",
+    dark.windows.length === 1 &&
+      dark.windows[0]?.id === "win-calendar" &&
+      dark.windows[0]?.title === "Calendar" &&
+      dark.windows[0]?.minimized === false &&
+      dark.windows[0]?.maximized === false,
   ]);
 
   let passed = 0;
