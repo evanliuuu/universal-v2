@@ -59,8 +59,8 @@ function foldMissingLocalOps(
 
 /**
  * Fold local close teardown into a live close_app patch when the model
- * drops the window but leaves apps, nested widgets, handlers, or leftover
- * focus behind.
+ * drops the window but leaves apps, nested widgets, handlers, leftover
+ * focus, or the window root in desktop children behind.
  */
 function mergeCloseTeardown(
   plan: AgentPlan,
