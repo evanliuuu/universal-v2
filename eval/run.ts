@@ -405,6 +405,14 @@ function checkAgUiRunFinished(): boolean {
   });
   cases.push(["parse rejects a non-number latency", badLatency === null]);
 
+  const missingLatency = parseAgUiMessage({
+    type: "RUN_FINISHED",
+    sessionId: "sess-eval",
+    seq: 1,
+    tier: "reflex",
+  });
+  cases.push(["parse rejects a missing latency", missingLatency === null]);
+
   const missingSession = parseAgUiMessage({
     type: "RUN_FINISHED",
     seq: 1,
