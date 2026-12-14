@@ -413,6 +413,15 @@ function checkAgUiRunFinished(): boolean {
   });
   cases.push(["parse rejects a missing session", missingSession === null]);
 
+  const badSeq = parseAgUiMessage({
+    type: "RUN_FINISHED",
+    sessionId: "sess-eval",
+    seq: "12",
+    tier: "reflex",
+    latencyMs: 2,
+  });
+  cases.push(["parse rejects a non-number seq", badSeq === null]);
+
   const health = new SessionHealth();
   if (parsed?.type === "RUN_FINISHED") {
     health.record(parsed.tier, parsed.latencyMs);
