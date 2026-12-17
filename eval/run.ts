@@ -396,6 +396,15 @@ function checkAgUiRunFinished(): boolean {
   });
   cases.push(["parse rejects a missing tier", missingTier === null]);
 
+  const badTier = parseAgUiMessage({
+    type: "RUN_FINISHED",
+    sessionId: "sess-eval",
+    seq: 1,
+    tier: 12,
+    latencyMs: 2,
+  });
+  cases.push(["parse rejects a non-string tier", badTier === null]);
+
   const badLatency = parseAgUiMessage({
     type: "RUN_FINISHED",
     sessionId: "sess-eval",
