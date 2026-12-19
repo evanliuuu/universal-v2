@@ -1,3 +1,4 @@
+import { parsePeerRelayMessage } from "../../src/protocol/ag-ui";
 import { SessionRoom } from "../../src/sync/session-room";
 
 export interface Env {
@@ -246,7 +247,10 @@ export class SessionDurableObject {
       }
 
       if (msg.type === "RUN_FINISHED" || msg.type === "PREFETCH_HIT") {
-        this.broadcast(msg, socket);
+        const parsed = parsePeerRelayMessage(msg);
+        if (parsed) {
+          this.broadcast(parsed, socket);
+        }
         return;
       }
 
