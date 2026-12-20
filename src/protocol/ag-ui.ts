@@ -4,9 +4,23 @@ import { UniversalDocument } from "../state/patch";
 
 export type AgUiMessage = import("./messages").AgUiMessage;
 
+export type PeerRelayMessage = Extract<
+  AgUiMessage,
+  { type: "RUN_FINISHED" | "PREFETCH_HIT" }
+>;
+
 export function parseAgUiMessage(raw: unknown): AgUiMessage | null {
   const result = AgUiMessageSchema.safeParse(raw);
   return result.success ? result.data : null;
+}
+
+/** Fan-out only peer telemetry frames that already pass the wire schema. */
+export function parsePeerRelayMessage(raw: unknown): PeerRelayMessage | null {
+  const parsed = parseAgUiMessage(raw);
+  if (parsed?.type === "RUN_FINISHED" || parsed?.type === "PREFETCH_HIT") {
+    return parsed;
+  }
+  return null;
 }
 
 export function encodeStateSnapshot(

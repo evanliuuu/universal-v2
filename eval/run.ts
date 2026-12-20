@@ -52,6 +52,7 @@ import {
   encodeStateSnapshot,
   encodeUiDelta,
   parseAgUiMessage,
+  parsePeerRelayMessage,
 } from "../src/protocol/ag-ui";
 import { PrefetchCache } from "../src/agent/prefetch";
 
@@ -345,6 +346,18 @@ function checkAgUiPrefetchHit(): boolean {
   ]);
   cases.push(["dropped key is gone", peerCache.has(notes) === false]);
   cases.push(["drop of unknown key is false", peerCache.drop("click:dock-files") === false]);
+  cases.push([
+    "relay keeps a valid PREFETCH_HIT",
+    parsePeerRelayMessage(encoded)?.type === "PREFETCH_HIT",
+  ]);
+  cases.push([
+    "relay drops a PREFETCH_HIT missing key",
+    parsePeerRelayMessage({
+      type: "PREFETCH_HIT",
+      sessionId: "sess-eval",
+      latencyMs: 1,
+    }) === null,
+  ]);
 
   let passed = 0;
   for (const [name, ok] of cases) {
@@ -430,6 +443,19 @@ function checkAgUiRunFinished(): boolean {
     latencyMs: 2,
   });
   cases.push(["parse rejects a non-number seq", badSeq === null]);
+  cases.push([
+    "relay keeps a valid RUN_FINISHED",
+    parsePeerRelayMessage(encoded)?.type === "RUN_FINISHED",
+  ]);
+  cases.push([
+    "relay drops a RUN_FINISHED missing latency",
+    parsePeerRelayMessage({
+      type: "RUN_FINISHED",
+      sessionId: "sess-eval",
+      seq: 1,
+      tier: "reflex",
+    }) === null,
+  ]);
 
   const health = new SessionHealth();
   if (parsed?.type === "RUN_FINISHED") {

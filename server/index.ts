@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
+import { parsePeerRelayMessage } from "../src/protocol/ag-ui.js";
 import { SessionRoom } from "../src/sync/session-room.js";
 import {
   appendServerEvent,
@@ -256,7 +257,10 @@ wss.on("connection", (socket, req) => {
       }
 
       if (msg.type === "RUN_FINISHED" || msg.type === "PREFETCH_HIT") {
-        broadcast(msg, socket);
+        const parsed = parsePeerRelayMessage(msg);
+        if (parsed) {
+          broadcast(parsed, socket);
+        }
         return;
       }
 
