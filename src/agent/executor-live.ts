@@ -77,8 +77,8 @@ function mergeCloseTeardown(
 
 /**
  * Fold local open patches into a live open_app patch when the model
- * only adds the window and leaves widgets, apps, handlers, or leftover
- * focus behind.
+ * only adds the window and leaves widgets, apps, handlers, leftover
+ * focus, or the window root in desktop children behind.
  */
 function mergeOpenFill(
   plan: AgentPlan,
