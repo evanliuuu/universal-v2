@@ -1000,6 +1000,7 @@ function checkPlannerContextPack(): boolean {
   cases.push(["seed has no focused widget", empty.focus.widget === undefined]);
   cases.push(["seed theme is cupertino", empty.theme === "cupertino"]);
   cases.push(["seed has no open apps", empty.openApps.length === 0]);
+  cases.push(["seed has no windows", empty.windows.length === 0]);
   cases.push([
     "seed lists the dock apps",
     JSON.stringify(empty.dock) === JSON.stringify(expectedDock),
@@ -1052,6 +1053,14 @@ function checkPlannerContextPack(): boolean {
     ctx.openApps.length === 1 && ctx.openApps[0] === "calendar",
   ]);
   cases.push([
+    "calendar window is listed",
+    ctx.windows.length === 1 &&
+      ctx.windows[0]?.id === "win-calendar" &&
+      ctx.windows[0]?.title === "Calendar" &&
+      ctx.windows[0]?.minimized === false &&
+      ctx.windows[0]?.maximized === false,
+  ]);
+  cases.push([
     "calendar keeps the dock apps",
     JSON.stringify(ctx.dock) === JSON.stringify(expectedDock),
   ]);
@@ -1080,6 +1089,61 @@ function checkPlannerContextPack(): boolean {
   cases.push([
     "dark theme still lists the dock",
     JSON.stringify(dark.dock) === JSON.stringify(expectedDock),
+  ]);
+  cases.push([
+    "dark theme still lists the calendar window",
+    dark.windows.length === 1 &&
+      dark.windows[0]?.id === "win-calendar" &&
+      dark.windows[0]?.minimized === false &&
+      dark.windows[0]?.maximized === false,
+  ]);
+
+  const minEvent = createSemanticEvent({
+    type: "instruction",
+    value: "minimize calendar",
+  });
+  const minPlan = planMock(themed.doc.state, minEvent);
+  const minResponse = executePlan(minPlan, themed.doc.state);
+  const minimized = safeApplyPatches(
+    themed.doc,
+    minResponse.statePatch,
+    minResponse.uiPatch,
+  );
+  if (!minimized.ok) {
+    console.log("  ✗ could not minimize calendar for context pack");
+    return false;
+  }
+  const hidden = buildPlannerContext(minimized.doc.state);
+  cases.push([
+    "minimized calendar window",
+    hidden.windows.length === 1 &&
+      hidden.windows[0]?.id === "win-calendar" &&
+      hidden.windows[0]?.minimized === true &&
+      hidden.windows[0]?.maximized === false,
+  ]);
+
+  const maxEvent = createSemanticEvent({
+    type: "instruction",
+    value: "maximize calendar",
+  });
+  const maxPlan = planMock(minimized.doc.state, maxEvent);
+  const maxResponse = executePlan(maxPlan, minimized.doc.state);
+  const maximized = safeApplyPatches(
+    minimized.doc,
+    maxResponse.statePatch,
+    maxResponse.uiPatch,
+  );
+  if (!maximized.ok) {
+    console.log("  ✗ could not maximize calendar for context pack");
+    return false;
+  }
+  const full = buildPlannerContext(maximized.doc.state);
+  cases.push([
+    "maximized calendar window",
+    full.windows.length === 1 &&
+      full.windows[0]?.id === "win-calendar" &&
+      full.windows[0]?.minimized === false &&
+      full.windows[0]?.maximized === true,
   ]);
 
   let passed = 0;
