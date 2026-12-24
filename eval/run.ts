@@ -1001,6 +1001,9 @@ function checkPlannerContextPack(): boolean {
   cases.push(["seed theme is cupertino", empty.theme === "cupertino"]);
   cases.push(["seed has no open apps", empty.openApps.length === 0]);
   cases.push(["seed has no windows", empty.windows.length === 0]);
+  cases.push(["seed tokens used is 0", empty.budget.tokensUsed === 0]);
+  cases.push(["seed token limit is 50000", empty.budget.tokenLimit === 50_000]);
+  cases.push(["seed prefetch is enabled", empty.budget.prefetchEnabled === true]);
   cases.push([
     "seed lists the dock apps",
     JSON.stringify(empty.dock) === JSON.stringify(expectedDock),
@@ -1145,6 +1148,55 @@ function checkPlannerContextPack(): boolean {
       full.windows[0]?.minimized === false &&
       full.windows[0]?.maximized === true,
   ]);
+  cases.push([
+    "maximized still has the seed budget",
+    full.budget.tokensUsed === 0 &&
+      full.budget.tokenLimit === 50_000 &&
+      full.budget.prefetchEnabled === true,
+  ]);
+
+  const budgetEvent = createSemanticEvent({
+    type: "instruction",
+    value: "set the token limit to 1",
+  });
+  const budgetPlan = planMock(maximized.doc.state, budgetEvent);
+  const budgetResponse = executePlan(budgetPlan, maximized.doc.state);
+  const budgeted = safeApplyPatches(
+    maximized.doc,
+    budgetResponse.statePatch,
+    budgetResponse.uiPatch,
+  );
+  if (!budgeted.ok) {
+    console.log("  ✗ could not set token limit for context pack");
+    return false;
+  }
+  const tight = buildPlannerContext(budgeted.doc.state);
+  cases.push(["token limit in context pack", tight.budget.tokenLimit === 1]);
+  cases.push(["set budget keeps tokens used at 0", tight.budget.tokensUsed === 0]);
+  cases.push([
+    "set budget keeps prefetch enabled",
+    tight.budget.prefetchEnabled === true,
+  ]);
+
+  const charged = safeApplyPatches(
+    budgeted.doc,
+    [
+      { op: "replace", path: "/meta/budget/tokensUsed", value: 42 },
+      { op: "replace", path: "/meta/budget/prefetchEnabled", value: false },
+    ],
+    [],
+  );
+  if (!charged.ok) {
+    console.log("  ✗ could not update remaining budget fields for context pack");
+    return false;
+  }
+  const spent = buildPlannerContext(charged.doc.state);
+  cases.push(["tokens used in context pack", spent.budget.tokensUsed === 42]);
+  cases.push([
+    "prefetch disabled in context pack",
+    spent.budget.prefetchEnabled === false,
+  ]);
+  cases.push(["spent budget keeps token limit", spent.budget.tokenLimit === 1]);
 
   let passed = 0;
   for (const [name, ok] of cases) {
