@@ -1,6 +1,6 @@
 import { AgUiMessageSchema } from "./messages";
 import { JsonPatchOp } from "./types";
-import { UniversalDocument } from "../state/patch";
+import type { UniversalDocument } from "../state/patch";
 
 export type AgUiMessage = import("./messages").AgUiMessage;
 

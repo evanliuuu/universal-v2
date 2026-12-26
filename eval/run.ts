@@ -467,6 +467,27 @@ function checkAgUiRunFinished(): boolean {
     }) === null,
   ]);
 
+  const missingLatency = parseAgUiMessage({
+    type: "RUN_FINISHED",
+    sessionId: "sess-eval",
+    seq: 1,
+    tier: "reflex",
+  });
+  cases.push(["parse rejects a missing latency", missingLatency === null]);
+  cases.push([
+    "relay keeps a valid RUN_FINISHED",
+    parsePeerRelayMessage(encoded)?.type === "RUN_FINISHED",
+  ]);
+  cases.push([
+    "relay drops a RUN_FINISHED missing latency",
+    parsePeerRelayMessage({
+      type: "RUN_FINISHED",
+      sessionId: "sess-eval",
+      seq: 1,
+      tier: "reflex",
+    }) === null,
+  ]);
+
   const health = new SessionHealth();
   if (parsed?.type === "RUN_FINISHED") {
     health.record(parsed.tier, parsed.latencyMs);
