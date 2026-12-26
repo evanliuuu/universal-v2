@@ -241,12 +241,20 @@ function checkCapturedPackedPrompts(
       Array.isArray(plannerUser?.context?.recentEvents),
     ],
     ["planner user includes theme", typeof plannerUser?.context?.theme === "string"],
+    [
+      "planner user includes openApps",
+      Array.isArray(plannerUser?.context?.openApps),
+    ],
     ["executor user includes focus", executorUser?.context?.focus !== undefined],
     [
       "executor user includes recentEvents",
       Array.isArray(executorUser?.context?.recentEvents),
     ],
     ["executor user includes theme", typeof executorUser?.context?.theme === "string"],
+    [
+      "executor user includes openApps",
+      Array.isArray(executorUser?.context?.openApps),
+    ],
   ];
 }
 
@@ -1286,6 +1294,10 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
       ],
       ["planner theme", plannerCtx?.theme === "cupertino"],
       [
+        "planner open apps",
+        plannerCtx?.openApps.length === 1 && plannerCtx.openApps[0] === "calendar",
+      ],
+      [
         "executor focus widget",
         executorCtx?.focus.widget?.id === "dock-calendar",
       ],
@@ -1295,6 +1307,11 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
           true,
       ],
       ["executor theme", executorCtx?.theme === "cupertino"],
+      [
+        "executor open apps",
+        executorCtx?.openApps.length === 1 &&
+          executorCtx.openApps[0] === "calendar",
+      ],
       ["live executor applied theme", live.source === "live"],
     ];
 
