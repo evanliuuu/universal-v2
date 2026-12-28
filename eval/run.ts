@@ -245,6 +245,7 @@ function checkCapturedPackedPrompts(
       "planner user includes openApps",
       Array.isArray(plannerUser?.context?.openApps),
     ],
+    ["planner user includes dock", Array.isArray(plannerUser?.context?.dock)],
     ["executor user includes focus", executorUser?.context?.focus !== undefined],
     [
       "executor user includes recentEvents",
@@ -255,6 +256,7 @@ function checkCapturedPackedPrompts(
       "executor user includes openApps",
       Array.isArray(executorUser?.context?.openApps),
     ],
+    ["executor user includes dock", Array.isArray(executorUser?.context?.dock)],
   ];
 }
 
@@ -1298,6 +1300,18 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
         plannerCtx?.openApps.length === 1 && plannerCtx.openApps[0] === "calendar",
       ],
       [
+        "planner dock",
+        JSON.stringify(plannerCtx?.dock) ===
+          JSON.stringify([
+            "dock-calendar",
+            "dock-notes",
+            "dock-settings",
+            "dock-files",
+            "dock-terminal",
+            "dock-docs",
+          ]),
+      ],
+      [
         "executor focus widget",
         executorCtx?.focus.widget?.id === "dock-calendar",
       ],
@@ -1311,6 +1325,18 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
         "executor openApps",
         executorCtx?.openApps.length === 1 &&
           executorCtx.openApps[0] === "calendar",
+      ],
+      [
+        "executor dock",
+        JSON.stringify(executorCtx?.dock) ===
+          JSON.stringify([
+            "dock-calendar",
+            "dock-notes",
+            "dock-settings",
+            "dock-files",
+            "dock-terminal",
+            "dock-docs",
+          ]),
       ],
       ["live executor applied theme", live.source === "live"],
     ];
