@@ -246,6 +246,10 @@ function checkCapturedPackedPrompts(
       Array.isArray(plannerUser?.context?.openApps),
     ],
     ["planner user includes dock", Array.isArray(plannerUser?.context?.dock)],
+    [
+      "planner user includes windows",
+      Array.isArray(plannerUser?.context?.windows),
+    ],
     ["executor user includes focus", executorUser?.context?.focus !== undefined],
     [
       "executor user includes recentEvents",
@@ -257,6 +261,10 @@ function checkCapturedPackedPrompts(
       Array.isArray(executorUser?.context?.openApps),
     ],
     ["executor user includes dock", Array.isArray(executorUser?.context?.dock)],
+    [
+      "executor user includes windows",
+      Array.isArray(executorUser?.context?.windows),
+    ],
   ];
 }
 
@@ -1312,6 +1320,14 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
           ]),
       ],
       [
+        "planner windows",
+        plannerCtx?.windows.length === 1 &&
+          plannerCtx.windows[0]?.id === "win-calendar" &&
+          plannerCtx.windows[0]?.title === "Calendar" &&
+          plannerCtx.windows[0]?.minimized === false &&
+          plannerCtx.windows[0]?.maximized === false,
+      ],
+      [
         "executor focus widget",
         executorCtx?.focus.widget?.id === "dock-calendar",
       ],
@@ -1337,6 +1353,14 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
             "dock-terminal",
             "dock-docs",
           ]),
+      ],
+      [
+        "executor windows",
+        executorCtx?.windows.length === 1 &&
+          executorCtx.windows[0]?.id === "win-calendar" &&
+          executorCtx.windows[0]?.title === "Calendar" &&
+          executorCtx.windows[0]?.minimized === false &&
+          executorCtx.windows[0]?.maximized === false,
       ],
       ["live executor applied theme", live.source === "live"],
     ];
