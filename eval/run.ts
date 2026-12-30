@@ -250,6 +250,12 @@ function checkCapturedPackedPrompts(
       "planner user includes windows",
       Array.isArray(plannerUser?.context?.windows),
     ],
+    [
+      "planner user includes budget",
+      typeof plannerUser?.context?.budget?.tokensUsed === "number" &&
+        typeof plannerUser.context.budget.tokenLimit === "number" &&
+        typeof plannerUser.context.budget.prefetchEnabled === "boolean",
+    ],
     ["executor user includes focus", executorUser?.context?.focus !== undefined],
     [
       "executor user includes recentEvents",
@@ -264,6 +270,12 @@ function checkCapturedPackedPrompts(
     [
       "executor user includes windows",
       Array.isArray(executorUser?.context?.windows),
+    ],
+    [
+      "executor user includes budget",
+      typeof executorUser?.context?.budget?.tokensUsed === "number" &&
+        typeof executorUser.context.budget.tokenLimit === "number" &&
+        typeof executorUser.context.budget.prefetchEnabled === "boolean",
     ],
   ];
 }
@@ -1328,6 +1340,12 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
           plannerCtx.windows[0]?.maximized === false,
       ],
       [
+        "planner budget",
+        plannerCtx?.budget.tokensUsed === 0 &&
+          plannerCtx.budget.tokenLimit === 50_000 &&
+          plannerCtx.budget.prefetchEnabled === true,
+      ],
+      [
         "executor focus widget",
         executorCtx?.focus.widget?.id === "dock-calendar",
       ],
@@ -1361,6 +1379,12 @@ async function checkPackedOpenRouterPrompt(): Promise<boolean> {
           executorCtx.windows[0]?.title === "Calendar" &&
           executorCtx.windows[0]?.minimized === false &&
           executorCtx.windows[0]?.maximized === false,
+      ],
+      [
+        "executor budget",
+        executorCtx?.budget.tokensUsed === 0 &&
+          executorCtx.budget.tokenLimit === 50_000 &&
+          executorCtx.budget.prefetchEnabled === true,
       ],
       ["live executor applied theme", live.source === "live"],
     ];
