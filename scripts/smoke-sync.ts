@@ -184,6 +184,7 @@ async function main() {
   a.ws.close();
   b.ws.close();
   console.log("\nPASS: two clients synced via Cloudflare session DO (no local Node server).");
+  process.exit(0);
 }
 
 main().catch((err) => {

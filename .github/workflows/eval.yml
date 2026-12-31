@@ -17,3 +17,33 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run eval
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            cloud/package-lock.json
+      - run: npm ci
+      - run: npm --prefix cloud ci
+      - name: Smoke-test local Durable Object sync
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npm --prefix cloud exec -- wrangler dev --ip 127.0.0.1 --port 8787 --show-interactive-dev-session false &
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:8787/health >/dev/null; then
+              echo "worker ready"
+              npm run smoke:sync
+              exit $?
+            fi
+            sleep 2
+          done
+          echo "wrangler did not become healthy" >&2
+          exit 1
