@@ -1,4 +1,7 @@
-import { parsePeerRelayMessage } from "../../src/protocol/ag-ui";
+import {
+  encodeConnected,
+  parsePeerRelayMessage,
+} from "../../src/protocol/ag-ui";
 import { SessionRoom } from "../../src/sync/session-room";
 
 export interface Env {
@@ -99,13 +102,11 @@ export class SessionDurableObject {
         await this.persist();
       }
       server.send(
-        JSON.stringify({
-          type: "CONNECTED",
-          sessionId: room.id,
-          seq: room.seq,
-          authorized: room.authorize(token),
-          edge: true,
-        }),
+        JSON.stringify(
+          encodeConnected(room.id, room.seq, room.authorize(token), {
+            edge: true,
+          }),
+        ),
       );
       if (room.authorize(token) && room.document) {
         server.send(

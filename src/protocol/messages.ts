@@ -56,6 +56,14 @@ export const AgUiMessageSchema = z.discriminatedUnion("type", [
     tier: z.string(),
     latencyMs: z.number(),
   }),
+  z.object({
+    type: z.literal("CONNECTED"),
+    sessionId: z.string().nullable(),
+    seq: z.number(),
+    authorized: z.boolean(),
+    edge: z.boolean().optional(),
+    port: z.number().optional(),
+  }),
 ]);
 
 export type AgUiMessage = z.infer<typeof AgUiMessageSchema>;

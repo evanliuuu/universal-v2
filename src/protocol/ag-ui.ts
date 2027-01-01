@@ -98,3 +98,19 @@ export function encodePrefetchHit(
     latencyMs,
   };
 }
+
+export function encodeConnected(
+  sessionId: string | null,
+  seq: number,
+  authorized: boolean,
+  extra: { edge?: boolean; port?: number } = {},
+) {
+  return {
+    type: "CONNECTED" as const,
+    sessionId,
+    seq,
+    authorized,
+    ...(extra.edge !== undefined ? { edge: extra.edge } : {}),
+    ...(extra.port !== undefined ? { port: extra.port } : {}),
+  };
+}

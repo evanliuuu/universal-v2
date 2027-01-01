@@ -6,6 +6,7 @@ import {
   encodeStateDelta,
   encodeStateSnapshot,
   encodeUiDelta,
+  parseAgUiMessage,
 } from "../protocol/ag-ui";
 import { JsonPatchOp } from "../protocol/types";
 import type { UniversalDocument } from "../state/patch";
@@ -91,7 +92,11 @@ export class WsSync {
       this.socket.onmessage = (event) => {
         try {
           const msg = JSON.parse(String(event.data)) as SyncInboundMessage;
-          if (msg.type === "CONNECTED" && msg.edge) this.edge = true;
+          if (msg.type === "CONNECTED") {
+            const parsed = parseAgUiMessage(msg);
+            if (parsed?.type !== "CONNECTED") return;
+            if (parsed.edge) this.edge = true;
+          }
           this.onMessage?.(msg);
         } catch {
           // ignore malformed

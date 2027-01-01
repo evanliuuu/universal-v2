@@ -45,6 +45,7 @@ import { runEnduranceSession } from "../src/runtime/session-endurance";
 import { WidgetNode } from "../src/protocol/types";
 import { eventKey } from "../src/protocol/messages";
 import {
+  encodeConnected,
   encodeEvent,
   encodePrefetchHit,
   encodeRunFinished,
@@ -505,6 +506,105 @@ function checkAgUiRunFinished(): boolean {
   cases.push([
     "health records peer run latency",
     snap.lastMs === 18.25 && snap.lastTier === "compiled" && snap.totalEvents === 1,
+  ]);
+
+  let passed = 0;
+  for (const [name, ok] of cases) {
+    console.log(`  ${ok ? "✓" : "✗"} ${name}`);
+    if (ok) passed++;
+  }
+  console.log(`  ${passed}/${cases.length} passed`);
+  return passed === cases.length;
+}
+
+function checkAgUiConnected(): boolean {
+  console.log("\n▶ ag-ui-connected");
+  const cases: Array<[string, boolean]> = [];
+
+  const encoded = encodeConnected("sess-eval", 4, true, { edge: true });
+  const parsed = parseAgUiMessage(encoded);
+
+  cases.push(["encode type is CONNECTED", encoded.type === "CONNECTED"]);
+  cases.push([
+    "encode keeps session seq authorized and edge",
+    encoded.sessionId === "sess-eval" &&
+      encoded.seq === 4 &&
+      encoded.authorized === true &&
+      encoded.edge === true,
+  ]);
+  cases.push(["parse accepts a valid connected frame", parsed?.type === "CONNECTED"]);
+  cases.push([
+    "parsed payload matches encode",
+    parsed?.type === "CONNECTED" &&
+      parsed.sessionId === "sess-eval" &&
+      parsed.seq === 4 &&
+      parsed.authorized === true &&
+      parsed.edge === true,
+  ]);
+
+  const local = encodeConnected(null, 0, false, { port: 8787 });
+  const localParsed = parseAgUiMessage(local);
+  cases.push([
+    "encode keeps a null session and port",
+    local.sessionId === null && local.port === 8787 && local.authorized === false,
+  ]);
+  cases.push([
+    "parse accepts a local connected frame",
+    localParsed?.type === "CONNECTED" &&
+      localParsed.sessionId === null &&
+      localParsed.port === 8787 &&
+      localParsed.edge === undefined,
+  ]);
+
+  const missingSeq = parseAgUiMessage({
+    type: "CONNECTED",
+    sessionId: "sess-eval",
+    authorized: true,
+  });
+  cases.push(["parse rejects a missing seq", missingSeq === null]);
+
+  const missingAuthorized = parseAgUiMessage({
+    type: "CONNECTED",
+    sessionId: "sess-eval",
+    seq: 1,
+  });
+  cases.push(["parse rejects a missing authorized", missingAuthorized === null]);
+
+  const missingSession = parseAgUiMessage({
+    type: "CONNECTED",
+    seq: 1,
+    authorized: true,
+  });
+  cases.push(["parse rejects a missing session", missingSession === null]);
+
+  const badSeq = parseAgUiMessage({
+    type: "CONNECTED",
+    sessionId: "sess-eval",
+    seq: "4",
+    authorized: true,
+  });
+  cases.push(["parse rejects a non-number seq", badSeq === null]);
+
+  const badAuthorized = parseAgUiMessage({
+    type: "CONNECTED",
+    sessionId: "sess-eval",
+    seq: 1,
+    authorized: "yes",
+  });
+  cases.push(["parse rejects a non-boolean authorized", badAuthorized === null]);
+
+  const badEdge = parseAgUiMessage({
+    type: "CONNECTED",
+    sessionId: "sess-eval",
+    seq: 1,
+    authorized: true,
+    edge: "yes",
+  });
+  cases.push(["parse rejects a non-boolean edge", badEdge === null]);
+
+  cases.push([
+    "relay drops CONNECTED",
+    parsePeerRelayMessage(encoded) === null,
   ]);
 
   let passed = 0;
@@ -1721,6 +1821,7 @@ const sequences = readdirSync(seqDir)
 let allOk =
   checkAgUiPrefetchHit() &&
   checkAgUiRunFinished() &&
+  checkAgUiConnected() &&
   checkAgUiStateSnapshot() &&
   checkAgUiStateDelta() &&
   checkAgUiUiDelta() &&

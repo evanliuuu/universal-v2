@@ -1,6 +1,9 @@
 import { createServer } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
-import { parsePeerRelayMessage } from "../src/protocol/ag-ui.js";
+import {
+  encodeConnected,
+  parsePeerRelayMessage,
+} from "../src/protocol/ag-ui.js";
 import { SessionRoom } from "../src/sync/session-room.js";
 import {
   appendServerEvent,
@@ -148,13 +151,14 @@ wss.on("connection", (socket, req) => {
 
   const room = sessionId ? getRoom(sessionId) : null;
   socket.send(
-    JSON.stringify({
-      type: "CONNECTED",
-      port: PORT,
-      sessionId: sessionId ?? null,
-      seq: room?.seq ?? 0,
-      authorized: room ? room.authorize(token) : false,
-    }),
+    JSON.stringify(
+      encodeConnected(
+        sessionId ?? null,
+        room?.seq ?? 0,
+        room ? room.authorize(token) : false,
+        { port: PORT },
+      ),
+    ),
   );
 
   if (room?.authorize(token) && room.document) {
