@@ -2,6 +2,8 @@ import { createServer } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 import {
   encodeConnected,
+  encodeJoinOk,
+  encodeRejected,
   parsePeerRelayMessage,
 } from "../src/protocol/ag-ui.js";
 import { SessionRoom } from "../src/sync/session-room.js";
@@ -185,13 +187,11 @@ wss.on("connection", (socket, req) => {
         const joinRoom = getRoom(meta.sessionId);
         const ok = joinRoom.authorize(meta.token);
         socket.send(
-          JSON.stringify({
-            type: ok ? "JOIN_OK" : "REJECTED",
-            reason: ok ? undefined : "unauthorized",
-            sessionId: joinRoom.id,
-            serverSeq: joinRoom.seq,
-            snapshot: ok ? joinRoom.document : undefined,
-          }),
+          JSON.stringify(
+            ok
+              ? encodeJoinOk(joinRoom.id, joinRoom.seq, joinRoom.document)
+              : encodeRejected(joinRoom.id, joinRoom.seq, "unauthorized"),
+          ),
         );
         return;
       }
@@ -216,12 +216,11 @@ wss.on("connection", (socket, req) => {
         const result = room.applySnapshot(token, Number(msg.seq ?? 0), document);
         if (!result.ok) {
           socket.send(
-            JSON.stringify({
-              type: "REJECTED",
-              reason: result.reason,
-              serverSeq: result.serverSeq,
-              snapshot: result.snapshot,
-            }),
+            JSON.stringify(
+              encodeRejected(room.id, result.serverSeq, result.reason, {
+                snapshot: result.snapshot,
+              }),
+            ),
           );
           return;
         }
@@ -247,12 +246,11 @@ wss.on("connection", (socket, req) => {
         const result = room.applyDelta(token, Number(msg.seq ?? 0));
         if (!result.ok) {
           socket.send(
-            JSON.stringify({
-              type: "REJECTED",
-              reason: result.reason,
-              serverSeq: result.serverSeq,
-              snapshot: result.snapshot,
-            }),
+            JSON.stringify(
+              encodeRejected(room.id, result.serverSeq, result.reason, {
+                snapshot: result.snapshot,
+              }),
+            ),
           );
           return;
         }

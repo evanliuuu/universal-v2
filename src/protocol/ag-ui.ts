@@ -114,3 +114,31 @@ export function encodeConnected(
     ...(extra.port !== undefined ? { port: extra.port } : {}),
   };
 }
+
+export function encodeJoinOk(
+  sessionId: string,
+  serverSeq: number,
+  snapshot: { state: unknown; ui: unknown } | null = null,
+) {
+  return {
+    type: "JOIN_OK" as const,
+    sessionId,
+    serverSeq,
+    snapshot,
+  };
+}
+
+export function encodeRejected(
+  sessionId: string,
+  serverSeq: number,
+  reason: string,
+  extra: { snapshot?: { state: unknown; ui: unknown } | null } = {},
+) {
+  return {
+    type: "REJECTED" as const,
+    sessionId,
+    serverSeq,
+    reason,
+    ...(extra.snapshot !== undefined ? { snapshot: extra.snapshot } : {}),
+  };
+}

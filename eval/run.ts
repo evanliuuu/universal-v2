@@ -47,7 +47,9 @@ import { eventKey } from "../src/protocol/messages";
 import {
   encodeConnected,
   encodeEvent,
+  encodeJoinOk,
   encodePrefetchHit,
+  encodeRejected,
   encodeRunFinished,
   encodeStateDelta,
   encodeStateSnapshot,
@@ -606,6 +608,201 @@ function checkAgUiConnected(): boolean {
     "relay drops CONNECTED",
     parsePeerRelayMessage(encoded) === null,
   ]);
+
+  let passed = 0;
+  for (const [name, ok] of cases) {
+    console.log(`  ${ok ? "✓" : "✗"} ${name}`);
+    if (ok) passed++;
+  }
+  console.log(`  ${passed}/${cases.length} passed`);
+  return passed === cases.length;
+}
+
+function checkAgUiJoin(): boolean {
+  console.log("\n▶ ag-ui-join");
+  const cases: Array<[string, boolean]> = [];
+
+  const seed = createDocument(createSeedState());
+  const encoded = encodeJoinOk("sess-eval", 4, seed);
+  const parsed = parseAgUiMessage(encoded);
+
+  cases.push(["encode type is JOIN_OK", encoded.type === "JOIN_OK"]);
+  cases.push([
+    "encode keeps session seq and snapshot",
+    encoded.sessionId === "sess-eval" &&
+      encoded.serverSeq === 4 &&
+      encoded.snapshot === seed,
+  ]);
+  cases.push(["parse accepts a valid join ok", parsed?.type === "JOIN_OK"]);
+  cases.push([
+    "parsed payload matches encode",
+    parsed?.type === "JOIN_OK" &&
+      parsed.sessionId === "sess-eval" &&
+      parsed.serverSeq === 4 &&
+      (parsed.snapshot?.state as { meta?: { theme?: string } })?.meta?.theme ===
+        seed.state.meta.theme &&
+      parsed.snapshot?.ui.rootId === seed.ui.rootId,
+  ]);
+
+  const empty = encodeJoinOk("sess-eval", 0);
+  const emptyParsed = parseAgUiMessage(empty);
+  cases.push([
+    "encode keeps a null snapshot",
+    empty.sessionId === "sess-eval" &&
+      empty.serverSeq === 0 &&
+      empty.snapshot === null,
+  ]);
+  cases.push([
+    "parse accepts a join ok without a document",
+    emptyParsed?.type === "JOIN_OK" &&
+      emptyParsed.sessionId === "sess-eval" &&
+      emptyParsed.serverSeq === 0 &&
+      emptyParsed.snapshot === null,
+  ]);
+
+  const missingSeq = parseAgUiMessage({
+    type: "JOIN_OK",
+    sessionId: "sess-eval",
+    snapshot: seed,
+  });
+  cases.push(["parse rejects a join ok missing serverSeq", missingSeq === null]);
+
+  const missingSnapshot = parseAgUiMessage({
+    type: "JOIN_OK",
+    sessionId: "sess-eval",
+    serverSeq: 4,
+  });
+  cases.push(["parse rejects a join ok missing snapshot", missingSnapshot === null]);
+
+  const missingSession = parseAgUiMessage({
+    type: "JOIN_OK",
+    serverSeq: 4,
+    snapshot: seed,
+  });
+  cases.push(["parse rejects a join ok missing session", missingSession === null]);
+
+  const badSeq = parseAgUiMessage({
+    type: "JOIN_OK",
+    sessionId: "sess-eval",
+    serverSeq: "4",
+    snapshot: seed,
+  });
+  cases.push(["parse rejects a join ok with a non-number serverSeq", badSeq === null]);
+
+  const snapshotWithoutRoot = parseAgUiMessage({
+    type: "JOIN_OK",
+    sessionId: "sess-eval",
+    serverSeq: 4,
+    snapshot: { state: seed.state, ui: { widgets: seed.ui.widgets } },
+  });
+  cases.push([
+    "parse rejects a join ok snapshot without a rootId",
+    snapshotWithoutRoot === null,
+  ]);
+
+  const rejected = encodeRejected("sess-eval", 2, "unauthorized");
+  const rejectedParsed = parseAgUiMessage(rejected);
+  cases.push(["encode type is REJECTED", rejected.type === "REJECTED"]);
+  cases.push([
+    "encode keeps session seq and reason",
+    rejected.sessionId === "sess-eval" &&
+      rejected.serverSeq === 2 &&
+      rejected.reason === "unauthorized",
+  ]);
+  cases.push([
+    "parse accepts a valid rejected frame",
+    rejectedParsed?.type === "REJECTED",
+  ]);
+  cases.push([
+    "parsed rejected payload matches encode",
+    rejectedParsed?.type === "REJECTED" &&
+      rejectedParsed.sessionId === "sess-eval" &&
+      rejectedParsed.serverSeq === 2 &&
+      rejectedParsed.reason === "unauthorized" &&
+      rejectedParsed.snapshot === undefined,
+  ]);
+
+  const stale = encodeRejected("sess-eval", 4, "stale", { snapshot: seed });
+  const staleParsed = parseAgUiMessage(stale);
+  cases.push([
+    "parse accepts a stale reject with a snapshot",
+    staleParsed?.type === "REJECTED" &&
+      staleParsed.reason === "stale" &&
+      staleParsed.serverSeq === 4 &&
+      staleParsed.snapshot?.ui.rootId === seed.ui.rootId,
+  ]);
+
+  const missingReason = parseAgUiMessage({
+    type: "REJECTED",
+    sessionId: "sess-eval",
+    serverSeq: 2,
+  });
+  cases.push(["parse rejects a rejected frame missing reason", missingReason === null]);
+
+  const missingRejectedSeq = parseAgUiMessage({
+    type: "REJECTED",
+    sessionId: "sess-eval",
+    reason: "stale",
+  });
+  cases.push([
+    "parse rejects a rejected frame missing serverSeq",
+    missingRejectedSeq === null,
+  ]);
+
+  const missingRejectedSession = parseAgUiMessage({
+    type: "REJECTED",
+    serverSeq: 2,
+    reason: "stale",
+  });
+  cases.push([
+    "parse rejects a rejected frame missing session",
+    missingRejectedSession === null,
+  ]);
+
+  const badReason = parseAgUiMessage({
+    type: "REJECTED",
+    sessionId: "sess-eval",
+    serverSeq: 2,
+    reason: 401,
+  });
+  cases.push([
+    "parse rejects a rejected frame with a non-string reason",
+    badReason === null,
+  ]);
+
+  const badRejectedSeq = parseAgUiMessage({
+    type: "REJECTED",
+    sessionId: "sess-eval",
+    serverSeq: "2",
+    reason: "stale",
+  });
+  cases.push([
+    "parse rejects a rejected frame with a non-number serverSeq",
+    badRejectedSeq === null,
+  ]);
+
+  cases.push([
+    "relay drops JOIN_OK",
+    parsePeerRelayMessage(encoded) === null,
+  ]);
+  cases.push([
+    "relay drops REJECTED",
+    parsePeerRelayMessage(rejected) === null,
+  ]);
+
+  if (parsed?.type === "JOIN_OK" && parsed.snapshot) {
+    const room = new SessionRoom("eval-join", "secret-token", true);
+    const applied = room.applySnapshot("secret-token", parsed.serverSeq, {
+      state: parsed.snapshot.state,
+      ui: parsed.snapshot.ui,
+    });
+    cases.push([
+      "room accepts the parsed join snapshot",
+      applied.ok === true && room.seq === 4,
+    ]);
+  } else {
+    cases.push(["room accepts the parsed join snapshot", false]);
+  }
 
   let passed = 0;
   for (const [name, ok] of cases) {
@@ -1822,6 +2019,7 @@ let allOk =
   checkAgUiPrefetchHit() &&
   checkAgUiRunFinished() &&
   checkAgUiConnected() &&
+  checkAgUiJoin() &&
   checkAgUiStateSnapshot() &&
   checkAgUiStateDelta() &&
   checkAgUiUiDelta() &&

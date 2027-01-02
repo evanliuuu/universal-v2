@@ -137,25 +137,30 @@ export class UniversalRuntime {
 
   private async onSyncMessage(msg: SyncInboundMessage) {
     if (msg.type === "REJECTED") {
+      const parsed = parseAgUiMessage(msg);
+      if (parsed?.type !== "REJECTED") return;
       this.fail(
         "sync",
-        `The other client or server is ahead (seq ${msg.serverSeq ?? "?"}): ${msg.reason ?? "unknown"}`,
+        `The other client or server is ahead (seq ${parsed.serverSeq}): ${parsed.reason}`,
       );
-      if (msg.snapshot?.state && msg.snapshot?.ui) {
-        await this.applyRemoteSnapshot(msg.serverSeq ?? 0, {
-          state: msg.snapshot.state as UniversalDocument["state"],
-          ui: msg.snapshot.ui as UniversalDocument["ui"],
+      if (parsed.snapshot?.state && parsed.snapshot?.ui) {
+        await this.applyRemoteSnapshot(parsed.serverSeq, {
+          state: parsed.snapshot.state as UniversalDocument["state"],
+          ui: parsed.snapshot.ui as UniversalDocument["ui"],
         });
       }
       this.onStats?.();
       return;
     }
 
-    if (msg.type === "JOIN_OK" && msg.snapshot?.state && msg.snapshot?.ui) {
-      await this.applyRemoteSnapshot(msg.serverSeq ?? 0, {
-        state: msg.snapshot.state as UniversalDocument["state"],
-        ui: msg.snapshot.ui as UniversalDocument["ui"],
-      });
+    if (msg.type === "JOIN_OK") {
+      const parsed = parseAgUiMessage(msg);
+      if (parsed?.type === "JOIN_OK" && parsed.snapshot?.state && parsed.snapshot?.ui) {
+        await this.applyRemoteSnapshot(parsed.serverSeq, {
+          state: parsed.snapshot.state as UniversalDocument["state"],
+          ui: parsed.snapshot.ui as UniversalDocument["ui"],
+        });
+      }
       return;
     }
 

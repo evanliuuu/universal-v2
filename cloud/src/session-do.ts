@@ -1,5 +1,7 @@
 import {
   encodeConnected,
+  encodeJoinOk,
+  encodeRejected,
   parsePeerRelayMessage,
 } from "../../src/protocol/ag-ui";
 import { SessionRoom } from "../../src/sync/session-room";
@@ -150,13 +152,11 @@ export class SessionDurableObject {
         this.sockets.set(socket, meta);
         const ok = room.authorize(token);
         socket.send(
-          JSON.stringify({
-            type: ok ? "JOIN_OK" : "REJECTED",
-            reason: ok ? undefined : "unauthorized",
-            sessionId: room.id,
-            serverSeq: room.seq,
-            snapshot: ok ? room.document : undefined,
-          }),
+          JSON.stringify(
+            ok
+              ? encodeJoinOk(room.id, room.seq, room.document)
+              : encodeRejected(room.id, room.seq, "unauthorized"),
+          ),
         );
         return;
       }
@@ -169,11 +169,7 @@ export class SessionDurableObject {
             : null);
         if (!document) {
           socket.send(
-            JSON.stringify({
-              type: "REJECTED",
-              reason: "bad-request",
-              serverSeq: room.seq,
-            }),
+            JSON.stringify(encodeRejected(room.id, room.seq, "bad-request")),
           );
           return;
         }
@@ -185,12 +181,11 @@ export class SessionDurableObject {
         await this.persist();
         if (!result.ok) {
           socket.send(
-            JSON.stringify({
-              type: "REJECTED",
-              reason: result.reason,
-              serverSeq: result.serverSeq,
-              snapshot: result.snapshot,
-            }),
+            JSON.stringify(
+              encodeRejected(room.id, result.serverSeq, result.reason, {
+                snapshot: result.snapshot,
+              }),
+            ),
           );
           return;
         }
@@ -212,12 +207,11 @@ export class SessionDurableObject {
         await this.persist();
         if (!result.ok) {
           socket.send(
-            JSON.stringify({
-              type: "REJECTED",
-              reason: result.reason,
-              serverSeq: result.serverSeq,
-              snapshot: result.snapshot,
-            }),
+            JSON.stringify(
+              encodeRejected(room.id, result.serverSeq, result.reason, {
+                snapshot: result.snapshot,
+              }),
+            ),
           );
           return;
         }

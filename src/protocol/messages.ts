@@ -64,6 +64,38 @@ export const AgUiMessageSchema = z.discriminatedUnion("type", [
     edge: z.boolean().optional(),
     port: z.number().optional(),
   }),
+  z.object({
+    type: z.literal("JOIN_OK"),
+    sessionId: z.string(),
+    serverSeq: z.number(),
+    snapshot: z
+      .object({
+        state: z.record(z.unknown()),
+        ui: z
+          .object({
+            rootId: z.string(),
+          })
+          .passthrough(),
+      })
+      .nullable(),
+  }),
+  z.object({
+    type: z.literal("REJECTED"),
+    sessionId: z.string(),
+    serverSeq: z.number(),
+    reason: z.string(),
+    snapshot: z
+      .object({
+        state: z.record(z.unknown()),
+        ui: z
+          .object({
+            rootId: z.string(),
+          })
+          .passthrough(),
+      })
+      .nullable()
+      .optional(),
+  }),
 ]);
 
 export type AgUiMessage = z.infer<typeof AgUiMessageSchema>;
